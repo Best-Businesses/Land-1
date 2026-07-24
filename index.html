@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Acre & Line — Land for Sale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   Design tokens — inspired by topographic survey
+   maps and dusk light over open farmland.
+   ============================================ */
+:root {
+  --ink: #1c2118;
+  --surface: #242a1f;
+  --surface-raised: #2c3325;
+  --paper: #f5f1e6;
+  --gold: #d3a94a;
+  --gold-dim: #b3893a;
+  --sage: #8a9c7a;
+  --text: #ede8da;
+  --text-muted: #a8a695;
+  --line: rgba(237, 232, 218, 0.12);
+  --danger: #c96a4f;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Inter", -apple-system, sans-serif;
+  --radius: 6px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--ink); color: var(--text); font-family: var(--font-body);
+  line-height: 1.5;
+  background-image:
+    repeating-radial-gradient(circle at 20% 30%, transparent 0, transparent 60px, var(--line) 61px, transparent 62px),
+    repeating-radial-gradient(circle at 80% 70%, transparent 0, transparent 90px, var(--line) 91px, transparent 92px);
+  background-attachment: fixed;
+}
+a { color: var(--gold); }
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.4em; }
+.eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.72rem; color: var(--sage); font-weight: 600; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+.nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+.nav a.brand { font-family: var(--font-display); font-size: 1.3rem; color: var(--text); text-decoration: none; font-weight: 600; cursor: pointer; }
+.nav a.brand span { color: var(--gold); }
+.nav-links { display: flex; gap: 24px; align-items: center; }
+.nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.92rem; cursor: pointer; }
+.nav-links a:hover { color: var(--text); }
+.hero { padding: 72px 24px 48px; text-align: center; border-bottom: 1px solid var(--line); }
+.hero h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); max-width: 720px; margin: 0 auto 14px; }
+.hero p { color: var(--text-muted); max-width: 520px; margin: 0 auto 32px; }
+.stamp { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 92px; height: 92px; border: 2px solid var(--gold); border-radius: 50%; color: var(--gold); font-family: var(--font-display); transform: rotate(-6deg); flex-shrink: 0; }
+.searchbar { display: flex; gap: 10px; max-width: 640px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
+.searchbar input, .searchbar select { flex: 1; background: transparent; border: none; color: var(--text); font-family: var(--font-body); font-size: 0.95rem; padding: 10px 12px; outline: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: var(--radius); border: 1px solid transparent; font-family: var(--font-body); font-weight: 600; font-size: 0.92rem; cursor: pointer; text-decoration: none; transition: transform 0.15s ease, opacity 0.15s ease; }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--gold); color: var(--ink); }
+.btn-primary:hover { background: var(--gold-dim); }
+.btn-outline { background: transparent; border-color: var(--line); color: var(--text); }
+.btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.section { padding: 48px 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-decoration: none; color: var(--text); display: flex; flex-direction: column; cursor: pointer; }
+.card:hover { border-color: var(--gold); }
+.card img { width: 100%; height: 170px; object-fit: cover; display: block; background: var(--surface-raised); }
+.card-body { padding: 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card-body h3 { font-size: 1.05rem; }
+.card-meta { color: var(--text-muted); font-size: 0.85rem; }
+.card-price { color: var(--gold); font-weight: 700; font-size: 1.05rem; margin-top: auto; }
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+.form-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; max-width: 560px; margin: 0 auto; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; }
+.field input, .field textarea, .field select { width: 100%; padding: 11px 12px; background: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); font-family: var(--font-body); font-size: 0.95rem; outline: none; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--gold); }
+.field-row { display: flex; gap: 12px; }
+.field-row .field { flex: 1; }
+.hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; }
+.detail-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; align-items: start; }
+.detail-images { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; border-radius: var(--radius); overflow: hidden; }
+.detail-images img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.detail-images .thumbs { display: flex; flex-direction: column; gap: 8px; }
+.contact-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.contact-locked { filter: blur(5px); user-select: none; pointer-events: none; }
+.unlock-panel { border: 1px dashed var(--gold); border-radius: var(--radius); padding: 18px; text-align: center; margin-top: 14px; }
+.unlock-panel .price { font-family: var(--font-display); font-size: 1.6rem; color: var(--gold); }
+.badge { display: inline-block; font-size: 0.72rem; padding: 3px 9px; border-radius: 20px; background: rgba(211,169,74,0.15); color: var(--gold); font-weight: 600; }
+.status-msg { padding: 12px 14px; border-radius: var(--radius); font-size: 0.9rem; margin-bottom: 16px; }
+.status-msg.error { background: rgba(201,106,79,0.15); color: var(--danger); }
+.status-msg.success { background: rgba(138,156,122,0.15); color: var(--sage); }
+footer { text-align: center; padding: 32px; color: var(--text-muted); font-size: 0.85rem; }
+[hidden] { display: none !important; }
+@media (max-width: 800px) { .detail-grid { grid-template-columns: 1fr; } .nav-links { gap: 14px; } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="brand" data-route="#/">Acre<span>&</span>Line</a>
+  <div class="nav-links">
+    <a data-route="#/">Browse</a>
+    <a data-route="#/post">List your land</a>
+    <a data-route="#/account" id="account-link">Account</a>
+  </div>
+</nav>
+
+<!-- ============ VIEW: BROWSE ============ -->
+<div id="view-browse">
+  <section class="hero">
+    <div class="eyebrow">100+ parcels · updated daily</div>
+    <h1>Find land worth putting down roots on.</h1>
+    <p>Browse acreage, farmland, and rural lots. Contact info for sellers unlocks with a one-time yearly membership — $5/year, cancel anytime.</p>
+    <form class="searchbar" id="search-form">
+      <input type="text" id="q-location" placeholder="City, county, or state" />
+      <select id="q-type">
+        <option value="">For sale & lease</option>
+        <option value="sale">For sale</option>
+        <option value="lease">For lease</option>
+      </select>
+      <select id="q-acreage">
+        <option value="">Any acreage</option>
+        <option value="0-5">Under 5 acres</option>
+        <option value="5-20">5–20 acres</option>
+        <option value="20-100">20–100 acres</option>
+        <option value="100+">100+ acres</option>
+      </select>
+      <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+  </section>
+  <section class="section wrap">
+    <div id="results" class="grid"></div>
+    <div id="empty" class="empty-state" style="display:none;">
+      No listings match yet. Try a broader search, or
+      <a data-route="#/post">list a parcel</a> if you're selling.
+    </div>
+  </section>
+</div>
+
+<!-- ============ VIEW: LISTING DETAIL ============ -->
+<div id="view-listing" hidden>
+  <section class="section wrap">
+    <div id="listing-loading">Loading listing…</div>
+    <div id="listing-content" style="display:none;">
+      <div class="detail-grid">
+        <div>
+          <div class="detail-images">
+            <img id="img-main" src="" alt="" />
+            <div class="thumbs">
+              <img id="img-1" src="" alt="" />
+              <img id="img-2" src="" alt="" />
+            </div>
+          </div>
+          <div style="margin-top:24px;">
+            <span class="badge" id="acreage-badge"></span>
+            <span class="badge" id="type-badge" style="margin-left:6px;"></span>
+            <h1 id="l-title" style="margin-top:10px;"></h1>
+            <div class="card-price" id="l-price" style="font-size:1.4rem;"></div>
+            <p id="l-location" style="color:var(--text-muted);"></p>
+            <p id="l-description" style="margin-top:16px;"></p>
+          </div>
+        </div>
+        <div class="contact-box">
+          <h3>Seller contact</h3>
+          <div id="contact-locked">
+            <div class="contact-locked">
+              <p><strong>Jane Smith</strong></p>
+              <p>(555) 555-5555</p>
+              <p>jane@example.com</p>
+            </div>
+            <div class="unlock-panel">
+              <div class="price">$5<span style="font-size:0.9rem;color:var(--text-muted);">/year</span></div>
+              <p class="hint">Unlock contact info for every listing on Acre & Line, for one year.</p>
+              <div id="unlock-error" class="status-msg error" style="display:none;"></div>
+              <button class="btn btn-primary" id="unlock-btn" style="width:100%; margin-top:10px;">Sign in & unlock</button>
+            </div>
+          </div>
+          <div id="contact-unlocked" style="display:none;">
+            <p id="contact-name"></p>
+            <p id="contact-phone"></p>
+            <p id="contact-email"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ VIEW: POST A LISTING ============ -->
+<div id="view-post" hidden>
+  <section class="section wrap">
+    <div class="form-card">
+      <div class="eyebrow">Free to list</div>
+      <h2>Describe your parcel</h2>
+      <p class="hint" style="margin-bottom:20px;">
+        Listings are reviewed before they go live, usually within a day. Your contact info is kept
+        private and only shared with buyers who've unlocked it.
+      </p>
+      <div id="signed-out-notice" style="display:none;" class="status-msg error">
+        You'll need an account to list land. <a data-route="#/account">Sign in or create one</a> first.
+      </div>
+      <form id="post-form">
+        <div class="field">
+          <label>What do you want to do?</label>
+          <select id="p-listing-type">
+            <option value="sale">Sell this land</option>
+            <option value="lease">Lease this land</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Listing title</label>
+          <input type="text" id="p-title" placeholder="e.g. 12 wooded acres near Blue Creek" required />
+        </div>
+        <div class="field-row" id="sale-fields">
+          <div class="field"><label>Price (USD)</label><input type="number" id="p-price" min="0" /></div>
+          <div class="field"><label>Acreage</label><input type="number" id="p-acreage" min="0" step="0.1" required /></div>
+        </div>
+        <div id="lease-fields" style="display:none;">
+          <div class="field-row">
+            <div class="field"><label>Lease rate (USD)</label><input type="number" id="p-lease-rate" min="0" placeholder="e.g. 400" /></div>
+            <div class="field">
+              <label>Per</label>
+              <select id="p-lease-period">
+                <option value="month">Month</option>
+                <option value="year">Year</option>
+                <option value="acre/year">Acre / year</option>
+              </select>
+            </div>
+            <div class="field"><label>Acreage</label><input type="number" id="p-lease-acreage" min="0" step="0.1" /></div>
+          </div>
+          <div class="field">
+            <label>Lease term</label>
+            <input type="text" id="p-lease-term" placeholder="e.g. 12-month minimum, month-to-month, seasonal" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>City</label><input type="text" id="p-city" required /></div>
+          <div class="field"><label>County</label><input type="text" id="p-county" /></div>
+          <div class="field"><label>State</label><input type="text" id="p-state" required /></div>
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <textarea id="p-description" rows="5" placeholder="Terrain, access, utilities, zoning, water rights, etc." required></textarea>
+          <p class="hint">Don't include a street address or number here — city/county/state above is enough for buyers to find the area. Full address stays private until a buyer pays to unlock your contact info.</p>
+        </div>
+        <div id="address-warning" class="status-msg error" style="display:none;"></div>
+        <div class="field">
+          <label>Photos (up to 3)</label>
+          <input type="file" id="p-images" accept="image/*" multiple />
+          <p class="hint">First photo becomes the main image on the listing card.</p>
+        </div>
+        <hr style="border-color: var(--line); margin: 24px 0;" />
+        <div class="eyebrow">Your contact info (private until unlocked by a buyer)</div>
+        <div class="field" style="margin-top:12px;"><label>Name</label><input type="text" id="p-seller-name" required /></div>
+        <div class="field-row">
+          <div class="field"><label>Phone</label><input type="tel" id="p-seller-phone" required /></div>
+          <div class="field"><label>Email</label><input type="email" id="p-seller-email" required /></div>
+        </div>
+        <div id="submit-status" class="status-msg" style="display:none;"></div>
+        <button class="btn btn-primary" type="submit" id="submit-btn" style="width:100%;">Submit listing for review</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- ============ VIEW: ACCOUNT ============ -->
+<div id="view-account" hidden>
+  <section class="section wrap">
+    <div class="form-card">
+      <div id="auth-view">
+        <h2 id="auth-title">Sign in</h2>
+        <div id="auth-error" class="status-msg error" style="display:none;"></div>
+        <div class="field"><label>Email</label><input type="email" id="a-email" required /></div>
+        <div class="field"><label>Password</label><input type="password" id="a-password" required /></div>
+        <button class="btn btn-primary" id="submit-auth" style="width:100%;">Sign in</button>
+        <p class="hint" style="text-align:center; margin-top:14px;"><a href="#" id="toggle-mode">Need an account? Create one</a></p>
+      </div>
+      <div id="member-view" style="display:none;">
+        <h2>Your account</h2>
+        <p id="member-email" class="hint"></p>
+
+        <div class="eyebrow" style="margin-top:20px;">Buying</div>
+        <div id="status-active" style="display:none;">
+          <div class="status-msg success">Membership active — contact info unlocked until <span id="expires-date"></span>.</div>
+        </div>
+        <div id="status-inactive" style="display:none;">
+          <div class="unlock-panel">
+            <div class="price">$5<span style="font-size:0.9rem;color:var(--text-muted);">/year</span></div>
+            <p class="hint">Unlock seller contact info on every listing for one year.</p>
+            <button class="btn btn-primary" id="acct-unlock-btn" style="width:100%; margin-top:10px;">Unlock for $5/year</button>
+          </div>
+        </div>
+
+        <div class="eyebrow" style="margin-top:24px;">Selling</div>
+        <p class="hint" id="listing-count-hint" style="margin-top:6px;"></p>
+        <div id="seller-status-active" style="display:none;">
+          <div class="status-msg success">Extra listings active — up to 5 properties until <span id="seller-expires-date"></span>.</div>
+        </div>
+        <div id="seller-status-inactive" style="display:none;">
+          <div class="unlock-panel">
+            <div class="price">$5<span style="font-size:0.9rem;color:var(--text-muted);">/year</span></div>
+            <p class="hint">Free accounts can list 1 property. Unlock room for up to 5.</p>
+            <button class="btn btn-primary" id="seller-unlock-btn" style="width:100%; margin-top:10px;">Unlock for $5/year</button>
+          </div>
+        </div>
+
+        <button class="btn btn-outline" id="signout-btn" style="width:100%; margin-top:20px;">Sign out</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>Acre & Line — a simple place to buy and sell land directly.</footer>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+    signInWithEmailAndPassword, signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, collection, addDoc,
+    query, where, orderBy, limit, getDocs, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import {
+    getStorage, ref, uploadBytes, getDownloadURL
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+  import {
+    getFunctions, httpsCallable
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
+
+  // ---------- FILL THIS IN with your Firebase project config ----------
+  // Firebase console -> Project settings -> General -> Your apps -> Web app
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID",
+  };
+  // ----------------------------------------------------------------------
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+  const functions = getFunctions(app);
+
+  let currentUser = null;
+
+  // Blocks street numbers and common street-type words in public-facing
+  // text (title/description) so a buyer can't get the address for free.
+  // Mirrored server-side in the submitListing Cloud Function — this
+  // client-side copy is just for instant feedback, not the real gate.
+  function findAddressLikeContent(text) {
+    if (/\d/.test(text)) return "a number";
+    const suffixes = /\b(st|street|str|ave|avenue|blvd|boulevard|rd|road|ln|lane|dr|drive|ct|court|pl|place|way|hwy|highway|cir|circle|terr|terrace|ter|pkwy|parkway|sq|square|trl|trail)\.?\b/i;
+    if (suffixes.test(text)) return "a street name";
+    return null;
+  }
+
+  document.getElementById("p-listing-type").addEventListener("change", (e) => {
+    const isLease = e.target.value === "lease";
+    document.getElementById("sale-fields").style.display = isLease ? "none" : "flex";
+    document.getElementById("lease-fields").style.display = isLease ? "block" : "none";
+    document.getElementById("p-price").required = !isLease;
+    document.getElementById("p-acreage").required = !isLease;
+    document.getElementById("p-lease-rate").required = isLease;
+    document.getElementById("p-lease-acreage").required = isLease;
+  });
+
+  // ---------------- ROUTER ----------------
+  const views = {
+    browse: document.getElementById("view-browse"),
+    listing: document.getElementById("view-listing"),
+    post: document.getElementById("view-post"),
+    account: document.getElementById("view-account"),
+  };
+
+  function showView(name) {
+    Object.values(views).forEach((v) => (v.hidden = true));
+    views[name].hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function router() {
+    const hash = location.hash || "#/";
+    if (hash.startsWith("#/listing")) {
+      showView("listing");
+      const params = new URLSearchParams(hash.split("?")[1] || "");
+      loadListing(params.get("id"));
+    } else if (hash.startsWith("#/post")) {
+      showView("post");
+    } else if (hash.startsWith("#/account")) {
+      showView("account");
+    } else {
+      showView("browse");
+      loadListings();
+    }
+  }
+  window.addEventListener("hashchange", router);
+
+  // Any element with data-route navigates via the hash router
+  document.querySelectorAll("[data-route]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      location.hash = el.getAttribute("data-route");
+    });
+  });
+
+  // ---------------- BROWSE ----------------
+  function acreageBounds(rangeStr) {
+    if (!rangeStr) return null;
+    if (rangeStr === "100+") return [100, Infinity];
+    const [min, max] = rangeStr.split("-").map(Number);
+    return [min, max];
+  }
+
+  async function loadListings({ location: loc = "", acreageRange = "", listingType = "" } = {}) {
+    const resultsEl = document.getElementById("results");
+    const emptyEl = document.getElementById("empty");
+    resultsEl.innerHTML = "";
+    emptyEl.style.display = "none";
+
+    const q = query(
+      collection(db, "listings"),
+      where("status", "==", "approved"),
+      orderBy("createdAt", "desc"),
+      limit(60)
+    );
+    const snap = await getDocs(q);
+    const bounds = acreageBounds(acreageRange);
+    const locLower = loc.trim().toLowerCase();
+
+    let shown = 0;
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      const type = d.listingType || "sale";
+      const acreage = type === "lease" ? d.leaseAcreage : d.acreage;
+
+      if (listingType && type !== listingType) return;
+      if (locLower && !`${d.city} ${d.county} ${d.state}`.toLowerCase().includes(locLower)) return;
+      if (bounds && acreage != null && !(acreage >= bounds[0] && acreage <= bounds[1])) return;
+
+      shown++;
+      const priceLine = type === "lease"
+        ? `$${Number(d.leaseRate).toLocaleString()}/${d.leasePeriod}`
+        : `$${Number(d.price).toLocaleString()}`;
+      const acreageLine = acreage ? `${acreage} acres · ` : "";
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <img src="${d.imageUrls?.[0] || 'https://placehold.co/400x300?text=Land'}" alt="${d.title}" />
+        <div class="card-body">
+          <span class="badge" style="align-self:flex-start;">${type === "lease" ? "For lease" : "For sale"}</span>
+          <h3>${d.title}</h3>
+          <div class="card-meta">${acreageLine}${d.city}, ${d.state}</div>
+          <div class="card-price">${priceLine}</div>
+        </div>`;
+      card.addEventListener("click", () => (location.hash = `#/listing?id=${docSnap.id}`));
+      resultsEl.appendChild(card);
+    });
+    if (shown === 0) emptyEl.style.display = "block";
+  }
+
+  document.getElementById("search-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadListings({
+      location: document.getElementById("q-location").value,
+      acreageRange: document.getElementById("q-acreage").value,
+      listingType: document.getElementById("q-type").value,
+    });
+  });
+
+  // ---------------- LISTING DETAIL ----------------
+  async function loadListing(listingId) {
+    const loadingEl = document.getElementById("listing-loading");
+    const contentEl = document.getElementById("listing-content");
+    contentEl.style.display = "none";
+    loadingEl.style.display = "block";
+    loadingEl.textContent = "Loading listing…";
+    document.getElementById("contact-locked").style.display = "block";
+    document.getElementById("contact-unlocked").style.display = "none";
+
+    if (!listingId) { loadingEl.textContent = "No listing specified."; return; }
+    const snap = await getDoc(doc(db, "listings", listingId));
+    if (!snap.exists()) { loadingEl.textContent = "Listing not found."; return; }
+
+    const d = snap.data();
+    const type = d.listingType || "sale";
+    document.getElementById("l-title").textContent = d.title;
+    document.getElementById("type-badge").textContent = type === "lease" ? "For lease" : "For sale";
+
+    if (type === "lease") {
+      document.getElementById("l-price").textContent = `$${Number(d.leaseRate).toLocaleString()}/${d.leasePeriod}${d.leaseTerm ? ` · ${d.leaseTerm}` : ""}`;
+      document.getElementById("acreage-badge").textContent = d.leaseAcreage ? `${d.leaseAcreage} acres` : "";
+    } else {
+      document.getElementById("l-price").textContent = `$${Number(d.price).toLocaleString()}`;
+      document.getElementById("acreage-badge").textContent = `${d.acreage} acres`;
+    }
+
+    document.getElementById("l-location").textContent = `${d.city}, ${d.county} County, ${d.state}`;
+    document.getElementById("l-description").textContent = d.description;
+
+    const imgs = d.imageUrls || [];
+    document.getElementById("img-main").src = imgs[0] || "https://placehold.co/700x500?text=Land";
+    document.getElementById("img-1").src = imgs[1] || "https://placehold.co/300x150?text=Photo+2";
+    document.getElementById("img-2").src = imgs[2] || "https://placehold.co/300x150?text=Photo+3";
+
+    loadingEl.style.display = "none";
+    contentEl.style.display = "block";
+
+    document.getElementById("unlock-btn").onclick = () => tryUnlock(listingId);
+  }
+
+  async function tryUnlock(listingId) {
+    const errorEl = document.getElementById("unlock-error");
+    errorEl.style.display = "none";
+
+    if (!currentUser) {
+      location.hash = "#/account";
+      return;
+    }
+    try {
+      const getContactInfo = httpsCallable(functions, "getContactInfo");
+      const result = await getContactInfo({ listingId });
+      const contact = result.data;
+      document.getElementById("contact-name").textContent = contact.sellerName;
+      document.getElementById("contact-phone").textContent = contact.phone;
+      document.getElementById("contact-email").textContent = contact.email;
+      document.getElementById("contact-locked").style.display = "none";
+      document.getElementById("contact-unlocked").style.display = "block";
+    } catch (err) {
+      if (err.code === "functions/failed-precondition" || err.code === "failed-precondition") {
+        location.hash = "#/account";
+      } else {
+        errorEl.textContent = "Something went wrong. Please try again.";
+        errorEl.style.display = "block";
+      }
+    }
+  }
+
+  // ---------------- POST A LISTING ----------------
+  async function uploadImages(files, listingId) {
+    const urls = [];
+    for (let i = 0; i < Math.min(files.length, 3); i++) {
+      const file = files[i];
+      const storageRef = ref(storage, `listings/${listingId}/${i}-${file.name}`);
+      await uploadBytes(storageRef, file);
+      urls.push(await getDownloadURL(storageRef));
+    }
+    return urls;
+  }
+
+  document.getElementById("post-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+
+    const submitBtn = document.getElementById("submit-btn");
+    const statusEl = document.getElementById("submit-status");
+    const warningEl = document.getElementById("address-warning");
+    statusEl.style.display = "none";
+    warningEl.style.display = "none";
+
+    const title = document.getElementById("p-title").value;
+    const description = document.getElementById("p-description").value;
+
+    // Instant feedback — the real, unbypassable check happens in the
+    // submitListing Cloud Function below.
+    const titleIssue = findAddressLikeContent(title);
+    const descIssue = findAddressLikeContent(description);
+    if (titleIssue || descIssue) {
+      warningEl.textContent = `Please remove ${titleIssue || descIssue} from the ${titleIssue ? "title" : "description"} — addresses stay private until a buyer unlocks contact info.`;
+      warningEl.style.display = "block";
+      return;
+    }
+
+    submitBtn.disabled = true;
+
+    try {
+      // Generate the listing's ID up front so photos can be uploaded to a
+      // matching Storage folder before the Firestore doc exists.
+      const listingId = crypto.randomUUID();
+
+      let imageUrls = [];
+      const files = document.getElementById("p-images").files;
+      if (files.length > 0) {
+        imageUrls = await uploadImages(files, listingId);
+      }
+
+      // submitListing (Cloud Function) enforces the 1-vs-5 listing limit
+      // and re-checks title/description server-side — it's the only way a
+      // listing actually gets created; the client can no longer write
+      // directly to the listings collection.
+      const submitListing = httpsCallable(functions, "submitListing");
+      const listingType = document.getElementById("p-listing-type").value;
+      await submitListing({
+        listingId,
+        listingType,
+        title,
+        price: listingType === "sale" ? Number(document.getElementById("p-price").value) : null,
+        acreage: listingType === "sale" ? Number(document.getElementById("p-acreage").value) : null,
+        leaseRate: listingType === "lease" ? Number(document.getElementById("p-lease-rate").value) : null,
+        leasePeriod: listingType === "lease" ? document.getElementById("p-lease-period").value : null,
+        leaseAcreage: listingType === "lease" ? Number(document.getElementById("p-lease-acreage").value) : null,
+        leaseTerm: listingType === "lease" ? document.getElementById("p-lease-term").value : "",
+        city: document.getElementById("p-city").value,
+        county: document.getElementById("p-county").value,
+        state: document.getElementById("p-state").value,
+        description,
+        imageUrls,
+        sellerName: document.getElementById("p-seller-name").value,
+        phone: document.getElementById("p-seller-phone").value,
+        email: document.getElementById("p-seller-email").value,
+      });
+
+      statusEl.className = "status-msg success";
+      statusEl.textContent = "Submitted! Your listing will appear once it's approved.";
+      statusEl.style.display = "block";
+      e.target.reset();
+    } catch (err) {
+      console.error(err);
+      if (err.code === "functions/resource-exhausted" || err.code === "resource-exhausted") {
+        statusEl.className = "status-msg error";
+        statusEl.textContent = "You've reached your listing limit. Unlock up to 5 listings for $5/year from your account page.";
+      } else if (err.code === "functions/invalid-argument" || err.code === "invalid-argument") {
+        statusEl.className = "status-msg error";
+        statusEl.textContent = err.message || "Please remove address-like content (numbers or street names) from the title/description.";
+      } else {
+        statusEl.className = "status-msg error";
+        statusEl.textContent = "Something went wrong submitting your listing. Please try again.";
+      }
+      statusEl.style.display = "block";
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  // ---------------- ACCOUNT ----------------
+  let authMode = "signin";
+
+  document.getElementById("toggle-mode").addEventListener("click", (e) => {
+    e.preventDefault();
+    authMode = authMode === "signin" ? "signup" : "signin";
+    document.getElementById("auth-title").textContent = authMode === "signin" ? "Sign in" : "Create account";
+    document.getElementById("submit-auth").textContent = authMode === "signin" ? "Sign in" : "Create account";
+    document.getElementById("toggle-mode").textContent =
+      authMode === "signin" ? "Need an account? Create one" : "Already have an account? Sign in";
+  });
+
+  document.getElementById("submit-auth").addEventListener("click", async () => {
+    const errorEl = document.getElementById("auth-error");
+    errorEl.style.display = "none";
+    const email = document.getElementById("a-email").value;
+    const password = document.getElementById("a-password").value;
+    try {
+      if (authMode === "signin") {
+        await signInWithEmailAndPassword(auth, email, password);
+      } else {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          email,
+          buyerAccessStatus: "none",
+          sellerAccessStatus: "none",
+          createdAt: new Date().toISOString(),
+        });
+      }
+    } catch (err) {
+      errorEl.textContent = err.message.replace("Firebase: ", "");
+      errorEl.style.display = "block";
+    }
+  });
+
+  document.getElementById("signout-btn").addEventListener("click", () => signOut(auth));
+
+  async function startCheckout(button, plan) {
+    button.disabled = true;
+    button.textContent = "Redirecting to checkout…";
+    try {
+      const createCheckoutSession = httpsCallable(functions, "createCheckoutSession");
+      const result = await createCheckoutSession({ plan, returnTo: location.origin + location.pathname + "#/account" });
+      location.href = result.data.url;
+    } catch (err) {
+      console.error(err);
+      button.disabled = false;
+      button.textContent = "Unlock for $5/year";
+      alert("Couldn't start checkout. Please try again.");
+    }
+  }
+
+  document.getElementById("acct-unlock-btn").addEventListener("click", (e) => startCheckout(e.target, "buyer"));
+  document.getElementById("seller-unlock-btn").addEventListener("click", (e) => startCheckout(e.target, "seller"));
+
+  async function renderMemberView(user) {
+    document.getElementById("auth-view").style.display = "none";
+    document.getElementById("member-view").style.display = "block";
+    document.getElementById("member-email").textContent = user.email;
+
+    const snap = await getDoc(doc(db, "users", user.uid));
+    const data = snap.exists() ? snap.data() : {};
+
+    const buyerActive = data.buyerAccessStatus === "active" &&
+      data.buyerAccessExpiresAt && new Date(data.buyerAccessExpiresAt) > new Date();
+    document.getElementById("status-active").style.display = buyerActive ? "block" : "none";
+    document.getElementById("status-inactive").style.display = buyerActive ? "none" : "block";
+    if (buyerActive) {
+      document.getElementById("expires-date").textContent = new Date(data.buyerAccessExpiresAt).toLocaleDateString();
+    }
+
+    const sellerActive = data.sellerAccessStatus === "active" &&
+      data.sellerAccessExpiresAt && new Date(data.sellerAccessExpiresAt) > new Date();
+    document.getElementById("seller-status-active").style.display = sellerActive ? "block" : "none";
+    document.getElementById("seller-status-inactive").style.display = sellerActive ? "none" : "block";
+    if (sellerActive) {
+      document.getElementById("seller-expires-date").textContent = new Date(data.sellerAccessExpiresAt).toLocaleDateString();
+    }
+
+    // Show current listing count vs. limit
+    const limit = sellerActive ? 5 : 1;
+    const listingsSnap = await getDocs(query(collection(db, "listings"), where("sellerId", "==", user.uid)));
+    document.getElementById("listing-count-hint").textContent =
+      `You have ${listingsSnap.size} of ${limit} listing${limit > 1 ? "s" : ""} used.`;
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    document.getElementById("account-link").textContent = user ? "My account" : "Account";
+    document.getElementById("signed-out-notice").style.display = user ? "none" : "block";
+    document.getElementById("submit-btn").disabled = !user;
+
+    if (user) {
+      renderMemberView(user);
+    } else {
+      document.getElementById("auth-view").style.display = "block";
+      document.getElementById("member-view").style.display = "none";
+    }
+  });
+
+  // ---------------- BOOT ----------------
+  router();
+</script>
+</body>
+</html>
